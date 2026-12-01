@@ -38,6 +38,7 @@ func main() {
 
 	configMiddleware := middleware.NewCORSConfig(config.Cors.AllowedOrigins, config.Cors.AllowedMethods)
 	handler := middleware.CORS(configMiddleware)(mux)
+	handler = middleware.LogRequest(handler)
 
 	err := http.ListenAndServe(fmt.Sprintf(":%s", config.Port), handler)
 	if err != nil {

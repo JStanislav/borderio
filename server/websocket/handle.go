@@ -120,7 +120,6 @@ func (h Handler) StartOrJoinGame(w http.ResponseWriter, r *http.Request) {
 
 	io := gamemanager.NewIO(ppid, name, c)
 	gm.AddPlayer(io)
-
 }
 
 func (h Handler) GamePing(w http.ResponseWriter, r *http.Request) {
@@ -144,10 +143,18 @@ func (h Handler) GamesList(w http.ResponseWriter, r *http.Request) {
 		games = append(games, GetGameDTO(hash, gm))
 	}
 
-	if err := json.NewEncoder(w).Encode(games); err != nil {
+	// Marshal into memory first so a failure can still produce a 500:
+	// once anything is written to w, the status is already sent as 200.
+	body, err := json.Marshal(games)
+	if err != nil {
 		slog.Error("error encoding games list", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if _, err := w.Write(body); err != nil {
+		slog.Error("error writing games list response", "error", err)
 	}
 }
 
